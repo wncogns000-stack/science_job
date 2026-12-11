@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>움직임 연구소</title>
+<meta name="claude:search" content="초등 6학년 과학용 뼈와 근육 학습 웹앱입니다. 뼈 그림을 눌러 생김새와 하는 일을 보고, 팔 모형을 굽혔다 펴며 근육 길이가 바뀌는 모습을 관찰하고, 힘줄·인대·관절을 짧게 구별한 뒤 퀴즈를 풉니다. 해부도 괘도처럼 뼈색과 근육 빨강으로 그린 인터랙티브 교재입니다.">
+<meta name="description" content="초등 6학년 과학 · 뼈와 근육은 어떻게 나를 움직일까? 뼈와 근육을 중심으로, 헷갈리기 쉬운 힘줄·인대·관절까지 짧게 정리하는 학생용 웹앱">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE   everyday learning for 12-year-olds: bright, clear, a little playful, never noisy
+   IDEA    a classroom anatomy wall chart (해부도 괘도) that comes alive: bone ivory paper, muscle red ink
+   PICTURE the arm mechanism drawn large (bones, two muscles, tendons, ligament, elbow joint) moving with a slider;
+           a tappable skeleton in the bone lab
+   COLOUR  white ground, deep muscle-red header band, bone ivory panels; tendon gold, ligament blue, joint violet as part colours
+   TYPE    Jua for titles and labels + IBM Plex Sans KR for reading, system Korean fonts as fallback
+   LAYOUT  laptop: picture and text side by side in each lab; phone: title, picture, controls, then text in one column */
+:root {
+  --bg: #FFFFFF; --paper: #FBF5EA; --ink: #241B17; --ink2: #5B4F47; --line: #E6DAC7;
+  --band: #8F2621; --on-band: #FFFFFF; --band2: #F6D9D3;
+  --red: #C2382F; --red-soft: #FBE3DF; --bone: #EFE3CB; --bone-edge: #8E7655;
+  --tendon: #C98A00; --lig: #2563C9; --joint: #7A3FC0; --on-red: #FFFFFF; --tendon-ink: #8A5A00;
+  --ok: #1E7A46; --ok-bg: #DDF2E5; --no: #B3261E; --no-bg: #FCE4E1; --focus: #2563C9;
+  --f-disp: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16100E; --paper: #221915; --ink: #F7EFE7; --ink2: #CDBFB2; --line: #3B2F29;
+    --band: #4E1411; --on-band: #FFFFFF; --band2: #F2C9C2;
+    --red: #F06A5E; --red-soft: #3C1D19; --bone: #DCCDB1; --bone-edge: #8C7A60;
+    --tendon: #F2B630; --lig: #77A6FF; --joint: #BE93F7; --on-red: #1A0F0D; --tendon-ink: #F2B630;
+    --ok: #74D6A0; --ok-bg: #16301F; --no: #FF9C8F; --no-bg: #3B1B18; --focus: #77A6FF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16100E; --paper: #221915; --ink: #F7EFE7; --ink2: #CDBFB2; --line: #3B2F29;
+  --band: #4E1411; --on-band: #FFFFFF; --band2: #F2C9C2;
+  --red: #F06A5E; --red-soft: #3C1D19; --bone: #DCCDB1; --bone-edge: #8C7A60;
+  --tendon: #F2B630; --lig: #77A6FF; --joint: #BE93F7; --on-red: #1A0F0D; --tendon-ink: #F2B630;
+  --ok: #74D6A0; --ok-bg: #16301F; --no: #FF9C8F; --no-bg: #3B1B18; --focus: #77A6FF;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 120px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--f-body); overflow-x: clip; word-break: keep-all; overflow-wrap: anywhere; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--f-disp); font-weight: 400; line-height: 1.15; letter-spacing: -.01em; margin: 0 0 .4em; text-wrap: balance; }
+h1 { font-size: clamp(32px, 5vw, 48px); }
+h2 { font-size: clamp(24px, 3.4vw, 32px); }
+h3 { font-size: 21px; }
+p { margin: 0 0 .7em; }
+.band { padding: clamp(20px, 3.5vw, 48px) max(4vw, 16px); }
+.wrap { max-width: 1180px; margin: 0 auto; }
+.muted { color: var(--ink2); }
+
+/* 머리 띠 */
+.top { position: sticky; top: 0; z-index: 10; background: var(--band); color: var(--on-band); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 6px max(4vw, 16px); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-disp); font-size: 24px; min-height: 48px; }
+.logo { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFFFF 0 22%, transparent 23%), #E8574C; box-shadow: inset 0 0 0 3px #FFFFFF; }
+.nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; justify-content: flex-end; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 16px; color: var(--band2); }
+.nav a:hover { color: var(--on-band); background: rgba(255, 255, 255, .12); }
+.nav a[aria-current="page"] { background: #FFFFFF; color: #8F2621; }
+@media (max-width: 760px) { .nav { justify-content: flex-start; flex-basis: 100%; margin: 0 -4px; } }
+
+/* 처음 화면 */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(16px, 3vw, 40px); align-items: center; }
+.hero .lead { font-size: 19px; }
+.qbig { font-family: var(--f-disp); font-size: clamp(20px, 2.4vw, 25px); color: var(--red); margin: 6px 0 14px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.tile { position: relative; display: block; text-decoration: none; padding: 14px 16px 14px 58px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); min-height: 76px; }
+.tile:hover { border-color: var(--red); }
+.tile b { display: block; font-family: var(--f-disp); font-weight: 400; font-size: 21px; line-height: 1.2; }
+.tile span { color: var(--ink2); font-size: 15px; }
+.tile i { position: absolute; left: 14px; top: 16px; width: 32px; height: 32px; border-radius: 50%; font-style: normal; display: grid; place-items: center; font-family: var(--f-disp); font-size: 17px; color: var(--on-red); background: var(--red); }
+.tile.small i { background: var(--ink2); }
+.tile.wide { grid-column: 1 / -1; }
+.tile .seal { position: absolute; right: 10px; top: 10px; font-size: 13px; font-weight: 700; color: var(--ok); border: 2px solid var(--ok); border-radius: 999px; padding: 0 8px; transform: rotate(-6deg); background: var(--bg); }
+@media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); } .hero .figbox { order: -1; } }
+@media (max-width: 420px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+
+/* 그림 상자 */
+.figbox { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 10px; }
+.figbox svg { display: block; width: 100%; height: auto; max-height: 560px; }
+.figbox svg text { font-family: var(--f-disp); font-size: 17px; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.cap { font-size: 15px; color: var(--ink2); margin: 8px 6px 2px; }
+
+/* 연구실 공통: 그림 + 설명 */
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 36px); align-items: start; }
+.lab > .figcol { position: sticky; top: 76px; }
+@media (max-width: 860px) { .lab { grid-template-columns: minmax(0, 1fr); } .lab > .figcol { position: static; } }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; }
+.card.tint { background: var(--paper); }
+.card h3 { margin-bottom: .3em; }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.kv dt { font-family: var(--f-disp); color: var(--red); }
+.kv dd { margin: 0; }
+.try { border-left: 4px solid var(--tendon); padding: 8px 12px; background: var(--paper); border-radius: 0 10px 10px 0; margin-top: 10px; font-size: 16px; }
+.try b { font-family: var(--f-disp); font-weight: 400; }
+.jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
+.jobs li { background: var(--paper); border-radius: 12px; padding: 10px 12px; }
+.jobs b { font-family: var(--f-disp); font-weight: 400; color: var(--red); display: block; font-size: 19px; }
+.facts { margin: 0; padding-left: 1.2em; }
+
+/* 버튼, 칩, 슬라이더 */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.chip, .btn { font: 600 16px var(--f-body); min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.chip:hover, .btn:hover { border-color: var(--red); }
+.chip[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--on-red); }
+.btn.main { background: var(--red); border-color: var(--red); color: var(--on-red); }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ctrl { margin: 12px 4px 4px; }
+.ctrl label { font-family: var(--f-disp); font-size: 18px; display: flex; justify-content: space-between; gap: 8px; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
+input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--line), var(--red)); }
+input[type="range"]::-moz-range-track { height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--line), var(--red)); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: var(--bg); border: 4px solid var(--red); }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); border: 4px solid var(--red); }
+
+/* 근육 길이 막대 */
+.meters { display: grid; gap: 10px; margin: 6px 0 12px; }
+.meter { display: grid; grid-template-columns: 7.2em minmax(0, 1fr) 6.2em; gap: 10px; align-items: center; font-size: 16px; }
+.meter .nm { font-family: var(--f-disp); }
+.meter .tr { height: 16px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.meter .br { display: block; height: 100%; transition: width .15s; border-radius: 999px; background: var(--red); }
+.meter .st { font-weight: 700; white-space: nowrap; }
+.meter.out .br { background: var(--ink2); }
+
+/* 힘줄·인대·관절 */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .trio { grid-template-columns: minmax(0, 1fr); } }
+.friend { border-top: 6px solid var(--c); }
+.friend h3 { color: var(--c); }
+.f-tendon h3 { color: var(--tendon-ink); }
+.f-joint { --c: var(--joint); } .f-tendon { --c: var(--tendon); } .f-lig { --c: var(--lig); }
+.link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; font-weight: 700; }
+.link span { padding: 2px 10px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
+.link .mus { background: var(--red-soft); border-color: var(--red); }
+.link i { font-style: normal; color: var(--c); font-size: 20px; }
+.where { font-size: 15px; color: var(--ink2); }
+.sort { display: grid; gap: 10px; }
+.sort .it { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
+
+/* 단계 */
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.steps button { width: 100%; text-align: left; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+.steps .no { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); font-family: var(--f-disp); }
+.steps b { font-family: var(--f-disp); font-weight: 400; font-size: 19px; display: block; }
+.steps span.tx { display: none; color: var(--ink2); font-size: 16px; }
+.steps button[aria-current="step"] { border-color: var(--red); background: var(--paper); }
+.steps button[aria-current="step"] .no { background: var(--red); color: var(--on-red); }
+.steps button[aria-current="step"] span.tx { display: block; }
+
+/* 퀴즈 */
+.quiz { max-width: 760px; }
+.qhead { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.dots { display: flex; gap: 5px; flex-wrap: wrap; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.dots i.ok { background: var(--ok); } .dots i.no { background: var(--no); } .dots i.now { box-shadow: 0 0 0 3px var(--red); }
+.qtext { font-family: var(--f-disp); font-size: clamp(22px, 3vw, 28px); line-height: 1.3; margin: 12px 0 16px; }
+.opts { display: grid; gap: 10px; }
+.opt { text-align: left; min-height: 56px; padding: 10px 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 600 18px var(--f-body); cursor: pointer; }
+.opt:hover:not(:disabled) { border-color: var(--red); }
+.opt.right { border-color: var(--ok); background: var(--ok-bg); }
+.opt.wrong { border-color: var(--no); background: var(--no-bg); }
+.opt:disabled { cursor: default; }
+.fb { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--paper); }
+.fb b { font-family: var(--f-disp); font-weight: 400; font-size: 20px; }
+.score { font-family: var(--f-disp); font-size: clamp(44px, 8vw, 72px); color: var(--red); line-height: 1; }
+
+/* 선생님 안내 */
+.guide table { border-collapse: collapse; width: 100%; font-size: 16px; }
+.guide th, .guide td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+.guide th { font-family: var(--f-disp); font-weight: 400; color: var(--red); white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.foot { font-size: 14px; color: var(--ink2); border-top: 1px solid var(--line); }
+
+/* 그림 속 부분 강조 */
+.part { transition: opacity .25s; }
+.dim .part:not(.on) { opacity: .28; }
+.pick { cursor: pointer; }
+.pick:focus-visible { outline: none; }
+.pick:focus-visible .bn, .pick.on .bn { fill: var(--red-soft); stroke: var(--red); stroke-width: 3; }
+.ring { fill: none; stroke: var(--joint); stroke-width: 3; stroke-dasharray: 6 5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media print { .top, .foot, .chips, .ctrl { display: none; } }
+
+/* 그림 재료 */
+.skin { fill: none; stroke: #F5DCCB; stroke-width: 78; stroke-linecap: round; stroke-linejoin: round; }
+.blade { fill: var(--bone); stroke: var(--bone-edge); stroke-width: 2; opacity: .55; }
+.bn { fill: var(--bone); stroke: var(--bone-edge); stroke-width: 2; }
+.bn.rib { fill: none; stroke: var(--bone); stroke-width: 6; stroke-linecap: round; }
+.bn-o { fill: none; stroke: var(--bone-edge); stroke-linecap: round; }
+.bn-i { fill: none; stroke: var(--bone); stroke-linecap: round; }
+.hand { fill: #F5DCCB; stroke: #C9A48C; stroke-width: 2; }
+.hole { fill: var(--bone-edge); opacity: .55; stroke: none; }
+.teeth { stroke: var(--bone-edge); stroke-width: 2; stroke-dasharray: 3 3; fill: none; }
+.mus { fill: var(--red); stroke: #7A1D18; stroke-width: 1.5; }
+.mline { fill: none; stroke: #FFFFFF; stroke-opacity: .35; stroke-width: 2; stroke-linecap: round; }
+.ten { fill: none; stroke: var(--tendon); stroke-width: 5; stroke-linecap: round; }
+.lg { fill: none; stroke: var(--lig); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.lead { fill: none; stroke: var(--ink2); stroke-width: 1.5; }
+.plain .lig, .plain .joint { display: none; }
+.plain .ten { stroke: #7A1D18; stroke-width: 4; }
+.pick:hover .bn, .pick:hover .bn-i { fill: var(--red-soft); }
+.pick.on .bn-i, .pick:focus-visible .bn-i { stroke: var(--red-soft); }
+.pick.on .bn-o, .pick:focus-visible .bn-o { stroke: var(--red); }
+.pick.on .bn.rib, .pick:focus-visible .bn.rib { stroke: var(--red); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .skin { stroke: #3B2A23; } :root:not([data-theme="light"]) .hand { fill: #3B2A23; stroke: #6B5045; } }
+:root[data-theme="dark"] .skin { stroke: #3B2A23; }
+:root[data-theme="dark"] .hand { fill: #3B2A23; stroke: #6B5045; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home"><span class="logo" aria-hidden="true"></span><span>움직임 연구소</span></a>
+  <nav class="nav" aria-label="연구실 이동">
+    <a href="#home">처음</a>
+    <a href="#bones">뼈</a>
+    <a href="#muscles">근육</a>
+    <a href="#friends">힘줄·인대·관절</a>
+    <a href="#together">한 동작으로</a>
+    <a href="#quiz">확인 퀴즈</a>
+    <a href="#guide">선생님</a>
+  </nav>
+</header>
+<main id="view" tabindex="-1"><noscript><p class="band">이 페이지는 자바스크립트가 켜져 있어야 동작해요.</p></noscript></main>
+<footer class="foot band">기록(도장, 퀴즈 점수)은 이 기기 브라우저에만 저장되고 어디로도 보내지 않아요.</footer>
+<script>
+/* 움직임 연구소 · 내용 (문장을 고치는 곳)
+   초등 6학년 눈높이. 핵심은 뼈와 근육, 힘줄·인대·관절은 헷갈리지 않게 아주 짧게만. */
+window.LAB = {
+  bones: [
+    { id: 'skull', name: '머리뼈', shape: '둥근 바가지 모양이에요. 여러 조각이 단단히 맞물려 있어요.',
+      job: '머릿속의 뇌를 감싸서 보호해요.', touch: '이마와 뒤통수를 살짝 눌러 보세요. 단단하고 둥글어요.' },
+    { id: 'spine', name: '척추뼈', shape: '짧은 뼈 여러 개가 기둥처럼 줄지어 이어져 있어요.',
+      job: '몸통을 받치는 기둥이 되고, 여러 마디라서 허리를 구부리고 돌릴 수 있어요.', touch: '친구 등 한가운데를 위에서 아래로 쓸어 보세요. 울퉁불퉁한 마디가 만져져요.' },
+    { id: 'ribs', name: '갈비뼈', shape: '휘어진 긴 뼈 여러 개가 좌우로 둘러싸서 새장 같은 공간을 만들어요.',
+      job: '그 안에 있는 심장과 폐를 보호해요.', touch: '숨을 크게 들이쉬며 옆구리를 만져 보세요. 갈비뼈가 함께 움직여요.' },
+    { id: 'arm', name: '팔뼈', shape: '길쭉해요. 위팔뼈는 1개, 아래팔뼈는 2개예요.',
+      job: '팔의 모양을 만들고, 근육이 당기면 팔꿈치에서 굽혔다 폈다 해요.', touch: '손바닥을 위로, 아래로 뒤집어 보세요. 아래팔뼈 2개가 서로 꼬이며 돌아가요.' },
+    { id: 'pelvis', name: '골반뼈', shape: '넓적한 그릇 모양이에요.',
+      job: '몸통과 다리를 이어 주고, 배 아래쪽 몸속 기관을 받쳐요.', touch: '양손을 허리 옆에 얹어 보세요. 손에 닿는 단단한 테두리가 골반뼈예요.' },
+    { id: 'leg', name: '다리뼈', shape: '팔뼈보다 길고 굵어요. 넓적다리뼈는 우리 몸에서 가장 긴 뼈예요.',
+      job: '몸무게를 받치고, 걷고 달리고 뛸 수 있게 해요.', touch: '무릎 아래 앞쪽(정강이)을 손으로 쓸어 보세요. 피부 바로 밑에 뼈가 있어요.' }
+  ],
+  boneJobs: [
+    ['모양', '몸의 생김새를 만들어요.'],
+    ['받치기', '몸이 무너지지 않게 받쳐요.'],
+    ['보호', '뇌, 심장, 폐 같은 몸속 기관을 지켜요.'],
+    ['움직이기', '근육이 당겨 주면 뼈가 움직여요.']
+  ],
+  boneFacts: [
+    '어른의 뼈는 약 206개예요.',
+    '뼈는 살아 있어요. 키가 크면서 함께 자라고, 부러져도 다시 붙어요.',
+    '뼈는 스스로 움직이지 못해요. 근육이 당겨야 움직여요.'
+  ],
+  friends: [
+    { id: 'joint', name: '관절', link: ['뼈', '뼈'], linkWord: '가 만나는 곳',
+      one: '뼈와 뼈가 만나는 곳이에요. 여기서 몸이 구부러지거나 돌아가요.',
+      where: '팔꿈치, 무릎, 어깨, 손가락 마디', tip: '물건이 아니라 "자리"의 이름이에요.' },
+    { id: 'tendon', name: '힘줄', link: ['근육', '뼈'], linkWord: '를 이어요',
+      one: '근육 끝을 뼈에 붙여 주는 질긴 끈이에요. 근육이 당기는 힘을 뼈에 전해요.',
+      where: '발뒤꿈치 위 아킬레스건 (건 = 힘줄)', tip: '힘을 전하는 줄 → 근육과 뼈를 이어요.' },
+    { id: 'lig', name: '인대', link: ['뼈', '뼈'], linkWord: '를 묶어요',
+      one: '뼈와 뼈를 묶어 주는 질긴 띠예요. 관절이 빠지거나 너무 많이 꺾이지 않게 붙잡아요.',
+      where: '발목을 삐면 주로 다치는 곳', tip: '인대의 "대"는 띠라는 뜻 → 뼈와 뼈를 묶는 띠.' }
+  ],
+  steps: [
+    { part: 'bi', title: '안쪽 근육이 줄어들어요', text: '팔을 굽히려고 하면 위팔 안쪽 근육의 길이가 줄어들어요. 짧아지는 만큼 굵고 단단해져요.' },
+    { part: 'tendon', title: '힘줄이 뼈를 당겨요', text: '근육 끝의 힘줄이 아래팔뼈에 붙어 있어서, 근육이 줄어드는 힘이 그대로 뼈를 당겨요.' },
+    { part: 'joint', title: '관절에서 구부러져요', text: '위팔뼈와 아래팔뼈가 만나는 팔꿈치 관절에서 팔이 접혀요.' },
+    { part: 'lig', title: '인대가 붙잡아 줘요', text: '팔꿈치 둘레의 인대가 두 뼈를 묶고 있어서, 굽혀도 뼈가 빠지지 않아요.' },
+    { part: 'fore', title: '아래팔뼈가 올라와요', text: '그 사이 바깥쪽 근육은 길게 늘어나요. 펼 때는 반대로 바깥쪽 근육이 줄어들어요.' }
+  ],
+  quiz: [
+    { q: '뼈는 스스로 움직일 수 있어요.', a: ['O', 'X'], c: 1, why: '뼈는 스스로 움직이지 못해요. 뼈에 붙은 근육이 줄어들며 당겨야 움직여요.' },
+    { q: '팔을 굽힐 때 위팔 안쪽 근육의 길이는 어떻게 될까요?', a: ['줄어들어요', '늘어나요', '그대로예요'], c: 0, why: '안쪽 근육이 줄어들며 아래팔뼈를 당겨 올려요. 그래서 만져 보면 볼록하고 단단해요.' },
+    { q: '팔을 펼 때 길이가 줄어드는 근육은 어느 쪽일까요?', a: ['위팔 안쪽 근육', '위팔 바깥쪽 근육'], c: 1, why: '펼 때는 바깥쪽 근육이 줄어들며 아래팔뼈를 당기고, 안쪽 근육은 늘어나요.' },
+    { q: '근육은 뼈를 밀어서 움직이게 해요.', a: ['O', 'X'], c: 1, why: '근육은 당기기만 하고 밀지는 못해요. 그래서 굽히는 근육과 펴는 근육이 짝을 지어 일해요.' },
+    { q: '갈비뼈가 보호하는 것은 무엇일까요?', a: ['뇌', '심장과 폐', '위와 창자'], c: 1, why: '휘어진 갈비뼈들이 둘러싼 공간 안에 심장과 폐가 있어요. 뇌는 머리뼈가 보호해요.' },
+    { q: '팔뼈와 다리뼈를 비교하면 어느 쪽이 더 길고 굵을까요?', a: ['팔뼈', '다리뼈'], c: 1, why: '다리뼈는 몸무게를 받쳐야 해서 팔뼈보다 길고 굵어요.' },
+    { q: '근육과 뼈를 이어 주는 것은 무엇일까요?', a: ['힘줄', '인대', '관절'], c: 0, why: '힘줄은 근육 끝을 뼈에 붙여 근육의 힘을 뼈에 전해요.' },
+    { q: '뼈와 뼈를 묶어 주는 질긴 띠는 무엇일까요?', a: ['힘줄', '인대', '관절'], c: 1, why: '인대는 뼈와 뼈를 묶어서 관절이 빠지지 않게 붙잡아요.' },
+    { q: '뼈와 뼈가 만나 몸이 구부러지는 곳은 무엇일까요?', a: ['힘줄', '인대', '관절'], c: 2, why: '팔꿈치, 무릎처럼 뼈와 뼈가 만나는 곳이 관절이에요.' },
+    { q: '척추뼈가 여러 개의 짧은 뼈로 이어져 있어서 좋은 점은 무엇일까요?', a: ['허리를 구부릴 수 있어요', '더 가벼워져요', '피가 잘 돌아요'], c: 0, why: '마디가 여러 개라서 몸통을 받치면서도 허리를 구부리고 돌릴 수 있어요.' }
+  ]
+};
+</script>
+<script>
+/* 움직임 연구소 · 화면
+   해시로 화면을 바꾼다: #home #bones #muscles #friends #together #quiz #guide
+   도장과 퀴즈 점수는 이 기기 브라우저(localStorage)에만 저장한다. */
+(function () {
+  'use strict';
+  var L = window.LAB, KEY = 'umjigim-lab-v1';
+
+  /* ---------- 저장 ---------- */
+  function fresh() { return { v: 1, seen: {}, quiz: { best: null, last: null } }; }
+  var st = (function () { try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* 저장이 막혀도 동작 */ } return fresh(); })();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 무시 */ } }
+  function mark(id) { if (!st.seen[id]) { st.seen[id] = true; save(); } }
+
+  /* ---------- 작은 도구 ---------- */
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function f1(n) { return Math.round(n * 10) / 10; }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 팔 그림 ---------- */
+  var E = { x: 150, y: 220 }, FORE = 150, MIN = 8, MAX = 125;
+  var O1 = { x: 161, y: 58 }, O2 = { x: 137, y: 60 };
+  function add(p, v, k) { return { x: p.x + v.x * k, y: p.y + v.y * k }; }
+  function dist(a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
+  function unit(a, b) { var l = dist(a, b); return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; }
+  function geo(phi) {
+    var r = phi * Math.PI / 180, d = { x: Math.sin(r), y: Math.cos(r) }, n = { x: Math.cos(r), y: -Math.sin(r) };
+    var B = add(add(E, d, 26), n, 7), P = add(add(E, d, -14), n, -9);
+    return { d: d, n: n, B: B, P: P, W: add(E, d, FORE), bi: dist(O1, B), tri: dist(O2, P) };
+  }
+  var G0 = geo(MIN), G1 = geo(MAX);
+  function pct(v, a, b) { return Math.round((v - Math.min(a, b)) / Math.abs(a - b) * 100); }
+
+  function P(p) { return f1(p.x) + ' ' + f1(p.y); }
+  /* 방추 모양 근육 + 양 끝 힘줄. side: 1이면 진행 방향의 오른쪽으로 볼록 */
+  function muscle(cls, a, b, w, side, t1, t2) {
+    var u = unit(a, b), m = side > 0 ? { x: u.y, y: -u.x } : { x: -u.y, y: u.x };
+    var A1 = add(a, u, t1), A2 = add(b, u, -t2), mid = { x: (A1.x + A2.x) / 2, y: (A1.y + A2.y) / 2 };
+    var c1 = add(mid, m, 2 * w), c2 = add(mid, m, -0.7 * w);
+    return '<g class="part ' + cls + '">' +
+      '<path class="mus" d="M' + P(A1) + ' Q' + P(c1) + ' ' + P(A2) + ' Q' + P(c2) + ' ' + P(A1) + 'Z"/>' +
+      '<path class="mline" d="M' + P(add(A1, u, 8)) + ' Q' + P(add(mid, m, 0.9 * w)) + ' ' + P(add(A2, u, -8)) + '"/>' +
+      '</g><g class="part tendon"><path class="ten" d="M' + P(a) + ' L' + P(A1) + ' M' + P(A2) + ' L' + P(b) + '"/></g>';
+  }
+  function bone(a, b, w) {
+    return '<path class="bn-o" d="M' + P(a) + ' L' + P(b) + '" stroke-width="' + (w + 5) + '"/>' +
+      '<path class="bn-i" d="M' + P(a) + ' L' + P(b) + '" stroke-width="' + w + '"/>';
+  }
+  function knob(p, r) { return '<circle class="bn" cx="' + f1(p.x) + '" cy="' + f1(p.y) + '" r="' + r + '"/>'; }
+
+  function armSVG(phi, o) {
+    o = o || {};
+    var g = geo(phi), d = g.d, n = g.n, W = g.W;
+    var wBi = 10 * Math.pow(G0.bi / g.bi, 2.8), wTri = 18 * Math.pow(G0.tri / g.tri, 2.8);
+    var mid = add(E, d, FORE / 2), lab = add(mid, n, -44), ang = Math.atan2(d.y, d.x) * 180 / Math.PI;
+    var s = '<svg viewBox="0 0 400 ' + (o.h || 400) + '" role="img" aria-label="' + esc(o.alt || '팔 모형: 위팔뼈, 아래팔뼈, 안쪽 근육, 바깥쪽 근육') + '"' + (o.dim ? ' class="dim"' : '') + '>';
+    s += '<path class="skin" d="M150 30 L' + P(E) + ' L' + P(add(W, d, 10)) + '"/>';
+    s += '<path class="blade" d="M118 26 Q150 14 176 30 L162 92 Q140 100 122 84 Z"/>';
+    s += '<g class="part hum">' + bone({ x: 150, y: 48 }, { x: 150, y: 210 }, 15) + knob({ x: 150, y: 44 }, 15) + knob({ x: 150, y: 212 }, 12) + '</g>';
+    s += '<g class="part fore">' + bone(add(add(E, d, 8), n, 6), add(W, n, 5), 10) + bone(add(add(E, d, 4), n, -6), add(W, n, -4), 11) +
+      knob(add(E, d, 8), 9) + knob(g.P, 7) +
+      '<ellipse class="hand" cx="' + f1(W.x + d.x * 20) + '" cy="' + f1(W.y + d.y * 20) + '" rx="24" ry="15" transform="rotate(' + f1(ang) + ' ' + f1(W.x + d.x * 20) + ' ' + f1(W.y + d.y * 20) + ')"/></g>';
+    s += '<g class="part lig"><path class="lg" d="M150 194 L' + P(E) + ' L' + P(add(E, d, 26)) + '"/></g>';
+    s += '<g class="part joint"><circle class="ring" cx="' + E.x + '" cy="' + E.y + '" r="25"/></g>';
+    s += muscle('tri', O2, g.P, wTri, -1, 12, 26);
+    s += muscle('bi', O1, g.B, wBi, 1, 14, 20);
+    if (o.labels !== false) {
+      s += '<text x="20" y="98">위팔뼈</text><path class="lead" d="M70 93 L143 104"/>';
+      s += '<text x="20" y="170">바깥쪽 근육</text><path class="lead" d="M112 165 L' + f1(O2.x + (g.P.x - O2.x) / 2 - wTri * 0.9) + ' ' + f1(O2.y + (g.P.y - O2.y) / 2) + '"/>';
+      s += '<text x="380" y="66" text-anchor="end">안쪽 근육</text><path class="lead" d="M318 72 L' + f1(O1.x + (g.B.x - O1.x) / 2 + wBi * 0.9) + ' ' + f1(O1.y + (g.B.y - O1.y) / 2) + '"/>';
+      s += '<text x="' + f1(lab.x) + '" y="' + f1(lab.y + 5) + '" text-anchor="middle">아래팔뼈</text>';
+    }
+    return s + '</svg>';
+  }
+
+  /* ---------- 뼈대 그림 ---------- */
+  function skeletonSVG() {
+    var s = '<svg viewBox="0 0 240 600" role="group" aria-label="사람 뼈대 그림. 뼈를 누르면 설명이 나와요">';
+    function grp(id, name, inner) { return '<g class="pick" data-bone="' + id + '" tabindex="0" role="button" aria-label="' + name + '">' + inner + '</g>'; }
+    var spine = '';
+    for (var y = 104; y < 318; y += 12.5) spine += '<rect class="bn" x="111" y="' + y + '" width="18" height="10" rx="4"/>';
+    var ribs = '<rect class="bn" x="114" y="118" width="12" height="74" rx="5"/>';
+    for (var i = 0; i < 7; i++) {
+      var ry = 124 + i * 13, sp = 40 + i * 3 - (i > 4 ? (i - 4) * 9 : 0);
+      ribs += '<path class="bn rib" d="M114 ' + ry + ' C' + (114 - sp) + ' ' + (ry - 10) + ' ' + (110 - sp - 8) + ' ' + (ry + 22) + ' ' + (114 - sp * 0.55) + ' ' + (ry + 30) + '"/>';
+      ribs += '<path class="bn rib" d="M126 ' + ry + ' C' + (126 + sp) + ' ' + (ry - 10) + ' ' + (130 + sp + 8) + ' ' + (ry + 22) + ' ' + (126 + sp * 0.55) + ' ' + (ry + 30) + '"/>';
+    }
+    function limb(x1, y1, x2, y2, w) { return '<path class="bn-o" d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke-width="' + (w + 4) + '"/><path class="bn-i" d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke-width="' + w + '"/>'; }
+    var arms = '', legs = '';
+    [-1, 1].forEach(function (k) {
+      var sx = 120 + k * 58;
+      arms += limb(sx, 122, 120 + k * 66, 232, 11) + '<circle class="bn" cx="' + sx + '" cy="120" r="9"/><circle class="bn" cx="' + (120 + k * 66) + '" cy="234" r="7"/>' +
+        limb(120 + k * 64, 240, 120 + k * 70, 330, 7) + limb(120 + k * 72, 240, 120 + k * 80, 328, 7) +
+        '<path class="bn" d="M' + (120 + k * 68) + ' 334 l' + (k * 14) + ' 0 l' + (k * 6) + ' 34 l' + (k * -22) + ' 4 Z"/>';
+      legs += limb(120 + k * 22, 352, 120 + k * 26, 462, 14) + '<circle class="bn" cx="' + (120 + k * 22) + '" cy="350" r="10"/>' +
+        '<ellipse class="bn" cx="' + (120 + k * 26) + '" cy="468" rx="12" ry="9"/>' +
+        limb(120 + k * 22, 478, 120 + k * 22, 566, 11) + limb(120 + k * 34, 480, 120 + k * 33, 562, 6) +
+        '<path class="bn" d="M' + (120 + k * 14) + ' 570 l' + (k * 26) + ' 0 l' + (k * 14) + ' 16 l' + (k * -40) + ' 2 Z"/>';
+    });
+    s += '<path class="bn" d="M120 116 L64 118 M120 116 L176 118" stroke-width="7" fill="none"/>';
+    s += grp('spine', '척추뼈', spine) + grp('ribs', '갈비뼈', ribs) + grp('arm', '팔뼈', arms) + grp('leg', '다리뼈', legs);
+    s += grp('pelvis', '골반뼈', '<path class="bn" d="M80 300 Q120 284 160 300 Q166 334 136 352 L120 346 L104 352 Q74 334 80 300 Z"/><circle class="hole" cx="102" cy="330" r="7"/><circle class="hole" cx="138" cy="330" r="7"/>');
+    s += grp('skull', '머리뼈', '<path class="bn" d="M120 14 C152 14 160 40 158 60 C157 74 150 80 146 90 L142 104 L98 104 L94 90 C90 80 83 74 82 60 C80 40 88 14 120 14 Z"/><ellipse class="hole" cx="106" cy="62" rx="10" ry="9"/><ellipse class="hole" cx="134" cy="62" rx="10" ry="9"/><path class="hole" d="M116 80 L120 72 L124 80 Z"/><path class="teeth" d="M104 94 L136 94"/>');
+    return s + '</svg>';
+  }
+  /* ---------- 화면들 ---------- */
+  var V = $('#view'), raf = 0, cleanup = null;
+  function stopAnim() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function seal(id) { return st.seen[id] ? '<span class="seal">다녀옴</span>' : ''; }
+
+  function home() {
+    var tiles = [
+      ['bones', '1', '뼈 연구실', '뼈를 눌러 생김새와 하는 일 보기', ''],
+      ['muscles', '2', '근육 연구실', '팔 모형을 굽혔다 펴며 근육 관찰', ''],
+      ['friends', '+', '힘줄·인대·관절', '헷갈리는 세 가지 짧게 구별', ' small'],
+      ['together', '+', '한 동작으로', '팔 굽히기 하나로 다섯 가지 잇기', ' small'],
+      ['quiz', '?', '확인 퀴즈', st.quiz.best == null ? '10문제, 문제마다 바로 해설' : '이 기기 최고 점수 ' + st.quiz.best + '/10', ' wide']
+    ];
+    V.innerHTML = '<section class="band"><div class="wrap hero"><div>' +
+      '<h1>움직임 연구소</h1><p class="qbig">팔을 굽힐 때 내 몸속에서는 무슨 일이 일어날까?</p>' +
+      '<p class="lead">뼈는 몸을 받치고, 근육은 뼈를 당겨 움직여요. 두 연구실에서 직접 확인하고, 헷갈리기 쉬운 힘줄·인대·관절도 짧게 정리해 봐요.</p>' +
+      '<nav class="tiles" aria-label="연구실">' + tiles.map(function (t) {
+        return '<a class="tile' + t[4] + '" href="#' + t[0] + '"><i aria-hidden="true">' + t[1] + '</i><b>' + t[2] + '</b><span>' + esc(t[3]) + '</span>' + seal(t[0]) + '</a>';
+      }).join('') + '</nav></div>' +
+      '<figure class="figbox" style="margin:0"><div id="homefig"></div><figcaption class="cap">빨간 근육이 줄어들면 힘줄이 아래팔뼈를 당겨 팔이 굽혀져요.</figcaption></figure></div></section>';
+    var box = $('#homefig'), t0 = 0;
+    function frame(t) { if (!t0) t0 = t; var k = (1 - Math.cos((t - t0) / 1400)) / 2; box.innerHTML = armSVG(MIN + (MAX - 15 - MIN) * k); raf = requestAnimationFrame(frame); }
+    if (reduce) box.innerHTML = armSVG(95); else raf = requestAnimationFrame(frame);
+  }
+
+  function bones() {
+    mark('bones');
+    V.innerHTML = '<section class="band"><div class="wrap"><h1>뼈 연구실</h1><p class="muted">뼈대 그림이나 아래 단추에서 뼈를 골라 보세요.</p>' +
+      '<div class="lab"><div class="figcol"><div class="figbox">' + skeletonSVG() + '</div>' +
+      '<div class="chips" role="group" aria-label="뼈 고르기">' + L.bones.map(function (b) { return '<button class="chip" type="button" data-bone="' + b.id + '" aria-pressed="false">' + b.name + '</button>'; }).join('') + '</div></div>' +
+      '<div><div class="card tint" id="bonecard" aria-live="polite"></div>' +
+      '<div class="card"><h3>뼈가 하는 일</h3><ul class="jobs">' + L.boneJobs.map(function (j) { return '<li><b>' + j[0] + '</b>' + j[1] + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="card"><h3>알아 두면 좋은 점</h3><ul class="facts">' + L.boneFacts.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul></div></div></div></div></section>';
+    function pick(id) {
+      var b = L.bones.filter(function (x) { return x.id === id; })[0];
+      $$('[data-bone]').forEach(function (el) { var on = el.getAttribute('data-bone') === id; el.classList.toggle('on', on); if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      $('#bonecard').innerHTML = '<h2>' + b.name + '</h2><dl class="kv"><dt>생김새</dt><dd>' + b.shape + '</dd><dt>하는 일</dt><dd>' + b.job + '</dd></dl>' +
+        '<p class="try"><b>내 몸으로 확인</b> ' + b.touch + '</p>';
+    }
+    $$('[data-bone]').forEach(function (el) {
+      el.addEventListener('click', function () { pick(el.getAttribute('data-bone')); });
+      if (el.tagName !== 'BUTTON') el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(el.getAttribute('data-bone')); } });
+    });
+    pick('ribs');
+  }
+
+  function meterHTML(nm, id, cls) { return '<div class="meter' + cls + '"><span class="nm">' + nm + '</span><span class="tr"><span class="br" id="' + id + 'b"></span></span><span class="st" id="' + id + 's"></span></div>'; }
+  function muscles() {
+    mark('muscles');
+    var phi = 60, show3 = false;
+    V.innerHTML = '<section class="band"><div class="wrap"><h1>근육 연구실</h1><p class="muted">막대를 밀거나 단추를 눌러 팔을 굽혔다 펴 보세요. 두 근육의 길이를 비교해 봐요.</p>' +
+      '<div class="lab"><div class="figcol"><div class="figbox"><div id="armfig"></div></div>' +
+      '<div class="ctrl"><label for="bend"><span>팔 굽히기</span><span id="deg" class="muted"></span></label>' +
+      '<input id="bend" type="range" min="' + MIN + '" max="' + MAX + '" step="1" value="' + phi + '"></div>' +
+      '<div class="row"><button class="btn" type="button" id="straight">쭉 펴기</button><button class="btn main" type="button" id="curl">굽히기</button>' +
+      '<button class="chip" type="button" id="three" aria-pressed="false">힘줄·인대·관절도 보기</button></div></div>' +
+      '<div><div class="card tint"><h3>지금 근육의 길이</h3><div class="meters">' + meterHTML('안쪽 근육', 'mi', '') + meterHTML('바깥쪽 근육', 'mo', ' out') + '</div>' +
+      '<p id="say" aria-live="polite"></p></div>' +
+      '<div class="card"><h3>근육이 뼈를 움직이는 방법</h3><p>뼈는 스스로 움직이지 못해요. 뼈에 붙어 있는 근육의 길이가 줄어들면서 뼈를 <b>당겨</b> 움직여요.</p>' +
+      '<dl class="kv"><dt>굽힐 때</dt><dd>안쪽 근육이 줄어들고, 바깥쪽 근육이 늘어나요. 아래팔뼈가 올라와요.</dd><dt>펼 때</dt><dd>바깥쪽 근육이 줄어들고, 안쪽 근육이 늘어나요. 아래팔뼈가 내려가요.</dd></dl></div>' +
+      '<div class="card"><h3>왜 근육은 짝을 지을까?</h3><p>근육은 당기기만 하고 밀지는 못해요. 그래서 굽히는 근육과 펴는 근육이 서로 반대쪽에서 짝을 지어 일해요.</p></div>' +
+      '<p class="try"><b>내 몸으로 확인</b> 한 손을 위팔 안쪽에 대고 팔을 천천히 굽혀 보세요. 근육이 볼록하고 단단해져요. 팔을 펼 때 위팔 바깥쪽도 만져 보세요.</p></div></div></div></section>';
+    var fig = $('#armfig'), sl = $('#bend');
+    function draw() {
+      var g = geo(phi), bi = pct(g.bi, G1.bi, G0.bi), tri = pct(g.tri, G0.tri, G1.tri);
+      fig.innerHTML = armSVG(phi, { alt: '팔 모형, 팔꿈치 각도 ' + Math.round(180 - phi) + '도' });
+      fig.firstChild.classList.toggle('plain', !show3);
+      $('#mib').style.width = (40 + bi * 0.6) + '%'; $('#mob').style.width = (40 + tri * 0.6) + '%';
+      $('#mis').textContent = phi > 66 ? '줄어듦' : phi < 40 ? '늘어남' : '중간';
+      $('#mos').textContent = phi > 66 ? '늘어남' : phi < 40 ? '줄어듦' : '중간';
+      $('#deg').textContent = '팔꿈치 각도 ' + Math.round(180 - phi) + '°';
+      $('#say').textContent = phi > 66 ? '팔이 굽혀졌어요. 안쪽 근육은 짧고 굵어졌고, 바깥쪽 근육은 길게 늘어났어요.' : phi < 40 ? '팔이 펴졌어요. 바깥쪽 근육이 줄어들어 아래팔뼈를 당겨 내렸어요.' : '조금 더 굽히거나 펴 보세요.';
+    }
+    function to(target) {
+      stopAnim();
+      if (reduce) { phi = target; sl.value = phi; draw(); return; }
+      var from = phi, t0 = 0;
+      raf = requestAnimationFrame(function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / 700); phi = from + (target - from) * (1 - Math.pow(1 - k, 3)); sl.value = Math.round(phi); draw(); raf = k < 1 ? requestAnimationFrame(step) : 0; });
+    }
+    sl.addEventListener('input', function () { stopAnim(); phi = +sl.value; draw(); });
+    $('#straight').addEventListener('click', function () { to(MIN); });
+    $('#curl').addEventListener('click', function () { to(MAX); });
+    $('#three').addEventListener('click', function () { show3 = !show3; this.setAttribute('aria-pressed', show3 ? 'true' : 'false'); draw(); });
+    draw();
+  }
+
+  function friends() {
+    mark('friends');
+    var focus = '';
+    V.innerHTML = '<section class="band"><div class="wrap"><h1>힘줄·인대·관절</h1>' +
+      '<p class="muted">6학년에서 꼭 배우는 것은 뼈와 근육이에요. 그런데 이 세 가지가 자주 헷갈려서, 딱 한 줄씩만 정리했어요.</p>' +
+      '<div class="trio">' + L.friends.map(function (f) {
+        var mus = function (w) { return '<span' + (w === '근육' ? ' class="mus"' : '') + '>' + w + '</span>'; };
+        return '<div class="card friend f-' + f.id + '"><h3>' + f.name + '</h3><p class="link">' + mus(f.link[0]) + '<i aria-hidden="true">' + (f.id === 'joint' ? '·' : '↔') + '</i>' + mus(f.link[1]) + ' ' + f.linkWord + '</p>' +
+          '<p>' + f.one + '</p><p class="where">예: ' + f.where + '</p><p class="where">기억 팁: ' + f.tip + '</p>' +
+          '<button class="chip" type="button" data-show="' + f.id + '" aria-pressed="false">그림에서 보기</button></div>';
+      }).join('') + '</div>' +
+      '<div class="lab" style="margin-top:12px"><div class="figcol"><div class="figbox"><div id="ffig"></div><p class="cap" id="fcap">단추를 누르면 그림에서 그 부분만 또렷하게 보여요.</p></div></div>' +
+      '<div class="card tint"><h3>무엇일까요?</h3><div class="sort">' + [['근육 끝을 뼈에 붙여 주는 질긴 끈', 'tendon'], ['뼈와 뼈를 묶어 주는 질긴 띠', 'lig'], ['뼈와 뼈가 만나 구부러지는 곳', 'joint']].map(function (q, i) {
+        return '<div class="it"><span>' + q[0] + '</span><div class="row" data-ans="' + q[1] + '">' + L.friends.map(function (f) { return '<button class="chip" type="button" data-pick="' + f.id + '">' + f.name + '</button>'; }).join('') + '</div><span class="where" id="fb' + i + '" aria-live="polite"></span></div>';
+      }).join('') + '</div></div></div></div></section>';
+    var names = { joint: '관절: 팔꿈치에서 뼈와 뼈가 만나는 곳(보라 점선)', tendon: '힘줄: 근육 양 끝에서 뼈에 붙은 금색 끈', lig: '인대: 위팔뼈와 아래팔뼈를 묶는 파란 띠' };
+    function draw() {
+      $('#ffig').innerHTML = armSVG(95, { h: 300, dim: !!focus, alt: '팔 모형에서 힘줄, 인대, 관절 보기' });
+      if (focus) $$('#ffig .' + focus).forEach(function (el) { el.classList.add('on'); });
+      $('#fcap').textContent = focus ? names[focus] : '금색은 힘줄, 파란색은 인대, 보라 점선은 관절이에요.';
+      $$('[data-show]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-show') === focus ? 'true' : 'false'); });
+    }
+    $$('[data-show]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-show'); focus = focus === id ? '' : id; draw(); }); });
+    $$('.sort .it').forEach(function (it, i) {
+      var row = $('.row', it), ans = row.getAttribute('data-ans');
+      $$('button', row).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var ok = b.getAttribute('data-pick') === ans;
+          $$('button', row).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          $('#fb' + i).textContent = ok ? '맞아요!' : '다시 생각해 봐요. 무엇과 무엇을 잇는지 떠올려 보세요.';
+        });
+      });
+    });
+    draw();
+  }
+
+  function together() {
+    mark('together');
+    var i = 0, phis = [70, 90, 100, 112, 125];
+    V.innerHTML = '<section class="band"><div class="wrap"><h1>한 동작으로 모두 보기</h1><p class="muted">팔을 굽히는 짧은 순간에 다섯 가지가 차례로 함께 일해요.</p>' +
+      '<div class="lab"><div class="figcol"><div class="figbox"><div id="tfig"></div></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="prev">이전</button><button class="btn main" type="button" id="next">다음</button></div></div>' +
+      '<ol class="steps">' + L.steps.map(function (s, k) { return '<li><button type="button" data-step="' + k + '"><span class="no">' + (k + 1) + '</span><span><b>' + s.title + '</b><span class="tx">' + s.text + '</span></span></button></li>'; }).join('') + '</ol></div></div></section>';
+    function draw() {
+      var s = L.steps[i];
+      $('#tfig').innerHTML = armSVG(phis[i], { h: 315, dim: true, alt: (i + 1) + '단계: ' + s.title });
+      $$('#tfig .' + s.part).forEach(function (el) { el.classList.add('on'); });
+      $$('[data-step]').forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      $('#prev').disabled = i === 0; $('#next').disabled = i === L.steps.length - 1;
+    }
+    $$('[data-step]').forEach(function (b) { b.addEventListener('click', function () { i = +b.getAttribute('data-step'); draw(); }); });
+    $('#prev').addEventListener('click', function () { if (i > 0) { i--; draw(); } });
+    $('#next').addEventListener('click', function () { if (i < L.steps.length - 1) { i++; draw(); } });
+    draw();
+  }
+
+  function quiz() {
+    var Q = L.quiz, i = 0, res = [];
+    function show() {
+      if (i >= Q.length) return done();
+      var q = Q[i];
+      V.innerHTML = '<section class="band"><div class="wrap quiz"><div class="qhead"><h1>확인 퀴즈</h1><span class="muted">' + (i + 1) + ' / ' + Q.length + '</span></div>' +
+        '<div class="dots" aria-hidden="true">' + Q.map(function (x, k) { return '<i class="' + (k < res.length ? (res[k] ? 'ok' : 'no') : k === i ? 'now' : '') + '"></i>'; }).join('') + '</div>' +
+        '<p class="qtext">' + q.q + '</p><div class="opts">' + q.a.map(function (a, k) { return '<button class="opt" type="button" data-k="' + k + '">' + a + '</button>'; }).join('') + '</div>' +
+        '<div id="qfb" aria-live="polite"></div></div></section>';
+      $$('.opt').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = +b.getAttribute('data-k'), ok = k === q.c;
+          res.push(ok);
+          $$('.opt').forEach(function (x) { x.disabled = true; if (+x.getAttribute('data-k') === q.c) x.classList.add('right'); });
+          if (!ok) b.classList.add('wrong');
+          $('#qfb').innerHTML = '<div class="fb"><b>' + (ok ? '맞아요!' : '아쉬워요.') + '</b><p>' + q.why + '</p><button class="btn main" type="button" id="qn">' + (i + 1 < Q.length ? '다음 문제' : '결과 보기') + '</button></div>';
+          $('#qn').addEventListener('click', function () { i++; show(); });
+          $('#qn').focus();
+        });
+      });
+    }
+    function done() {
+      var n = res.filter(Boolean).length;
+      st.quiz.last = n; st.quiz.best = Math.max(n, st.quiz.best || 0); mark('quiz'); save();
+      var miss = Q.filter(function (q, k) { return !res[k]; });
+      V.innerHTML = '<section class="band"><div class="wrap quiz"><h1>퀴즈 결과</h1><p class="score">' + n + ' / ' + Q.length + '</p>' +
+        '<p>' + (n === Q.length ? '모두 맞혔어요! 움직임 연구원으로 인정해요.' : n >= 7 ? '거의 다 왔어요. 틀린 문제만 다시 볼까요?' : '연구실을 한 번 더 둘러보고 다시 도전해 봐요.') + '</p>' +
+        (miss.length ? '<div class="card tint"><h3>다시 볼 문제</h3><ul class="facts">' + miss.map(function (q) { return '<li><b>' + q.q + '</b> → ' + q.a[q.c] + '. ' + q.why + '</li>'; }).join('') + '</ul></div>' : '') +
+        '<div class="row"><button class="btn main" type="button" id="again">다시 풀기</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#home">처음으로</a></div>' +
+        '<p class="muted" style="margin-top:12px">이 기기 최고 점수: ' + st.quiz.best + ' / ' + Q.length + '</p></div></section>';
+      $('#again').addEventListener('click', function () { i = 0; res = []; show(); });
+    }
+    show();
+  }
+
+  function guide() {
+    V.innerHTML = '<section class="band guide"><div class="wrap"><h1>선생님 안내</h1>' +
+      '<p>초등 6학년 과학의 뼈와 근육 내용을 학생이 각자 기기에서 탐구하도록 만든 페이지예요. 로그인과 서버가 필요 없어요.</p>' +
+      '<div class="scroll"><table><thead><tr><th>화면</th><th>학생이 하는 일</th><th>핵심 개념</th></tr></thead><tbody>' +
+      '<tr><td>뼈 연구실</td><td>뼈대 그림에서 머리뼈·척추뼈·갈비뼈·팔뼈·골반뼈·다리뼈를 눌러 보고 몸에서 만져 보기</td><td>뼈의 생김새와 하는 일(모양, 받치기, 보호, 움직이기)</td></tr>' +
+      '<tr><td>근육 연구실</td><td>팔 모형을 굽혔다 펴며 안쪽·바깥쪽 근육의 길이 비교</td><td>근육이 줄어들며 뼈를 당긴다, 근육은 짝을 지어 일한다</td></tr>' +
+      '<tr><td>힘줄·인대·관절</td><td>한 줄 정의 읽고 그림에서 찾기, 3문항 구별하기</td><td>보충: 힘줄은 근육↔뼈, 인대는 뼈↔뼈, 관절은 뼈와 뼈가 만나는 곳</td></tr>' +
+      '<tr><td>한 동작으로</td><td>팔 굽히기를 5단계로 따라가기</td><td>다섯 가지가 함께 일하는 순서</td></tr>' +
+      '<tr><td>확인 퀴즈</td><td>10문제, 문제마다 바로 해설</td><td>흔한 오개념: 뼈가 스스로 움직인다, 근육이 민다</td></tr>' +
+      '</tbody></table></div>' +
+      '<h2 style="margin-top:24px">알아 두실 점</h2><ul class="facts">' +
+      '<li>힘줄·인대·관절은 교육과정의 필수 내용이 아니라 헷갈림을 줄이려는 보충이에요. 한 화면에 짧게만 넣었어요.</li>' +
+      '<li>"안쪽 근육, 바깥쪽 근육"은 위팔 앞쪽(굽히는 근육)과 뒤쪽(펴는 근육)을 쉬운 말로 부른 거예요.</li>' +
+      '<li>그림은 원리를 보여 주려고 단순하게 그린 모형이라 실제 크기와 모양과는 달라요.</li>' +
+      '<li>도장과 퀴즈 점수는 학생 기기의 브라우저에만 저장되고, 어디로도 보내지 않아요. 이름을 입력하는 곳도 없어요.</li></ul></div></section>';
+  }
+
+  /* ---------- 길 찾기 ---------- */
+  var VIEWS = { home: home, bones: bones, muscles: muscles, friends: friends, together: together, quiz: quiz, guide: guide };
+  var first = true;
+  function route() {
+    stopAnim();
+    var id = (location.hash || '#home').slice(1);
+    if (!VIEWS[id]) id = 'home';
+    $$('.nav a').forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    VIEWS[id]();
+    if (!first) { window.scrollTo(0, 0); V.focus({ preventScroll: true }); }
+    first = false;
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
